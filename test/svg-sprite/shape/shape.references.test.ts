@@ -71,4 +71,30 @@ describe('SvgShape reference rewriting', () => {
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="prefix-ns-abc" width="1" height="2" viewBox="0 0 1 2"><use href="#prefix-ns-abc"/><use xlink:href="#prefix-ns-abc"/></svg>'
     );
   });
+
+  it('matches xlink references by namespace rather than prefix', async () => {
+    const shape = createShape(
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:link="http://www.w3.org/1999/xlink" xmlns:other="urn:other" id="root" width="1" height="1"><use link:href="#root" other:href="#root"/></svg>',
+      { svg: { namespaceIDs: true, namespaceClassnames: false } }
+    );
+    await shape.complement();
+    await shape.setNamespace('ns-');
+    const result = shape.getSVG(false);
+    expect(result).toContain('id="ns-root"');
+    expect(result).toContain('link:href="#ns-root"');
+    expect(result).toContain('other:href="#root"');
+  });
+
+  it('preserves nested rules, font faces, and keyframes while rewriting selectors', async () => {
+    const shape = createShape(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><style>@font-face{font-family:test;src:url(test.woff)}@media screen{#icon,.a:is(.ab){fill:red}}@keyframes pulse{from{opacity:0}to{opacity:1}}</style><rect id="icon" class="a ab"/></svg>',
+      { svg: { namespaceIDs: true, namespaceClassnames: true } }
+    );
+    await shape.complement();
+    await shape.setNamespace('ns-');
+    const result = shape.getSVG(false);
+    expect(result).toContain('@font-face{font-family:test;src:url(test.woff)}');
+    expect(result).toContain('@media screen{#ns-icon,.ns-a:is(.ns-ab){fill:red}}');
+    expect(result).toContain('@keyframes pulse{from{opacity:0}to{opacity:1}}');
+  });
 });

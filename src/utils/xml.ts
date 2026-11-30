@@ -1,29 +1,27 @@
-import type { Attr, Document, Element, Node } from '@xmldom/xmldom';
-import * as xpath from 'xpath';
+import type { Attr, Document, Element } from '@xmldom/xmldom';
 
 export const DEFAULT_SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 export const XLINK_NAMESPACE = 'http://www.w3.org/1999/xlink';
 
 export const ELEMENT_NODE = 1;
 
-type Selector = (expression: string, node: Document | Element) => Node[];
-
-/** Create a typed XPath selector for nodes that resolves the `svg:` and `xlink:` prefixes. */
-export function createSvgSelector(): Selector {
-  const select = xpath.useNamespaces({ svg: DEFAULT_SVG_NAMESPACE, xlink: XLINK_NAMESPACE });
-
-  return (expression, node) => {
-    const result: unknown = select(expression, node as never);
-    return Array.isArray(result) ? (result as Node[]) : [];
-  };
+export function elementsWithAttribute(document: Document, name: string): Element[] {
+  return Array.from(document.getElementsByTagName('*')).filter((element) =>
+    element.hasAttributeNS(null, name)
+  );
 }
 
-export function selectElements(select: Selector, expression: string, node: Document): Element[] {
-  return select(expression, node) as Element[];
-}
-
-export function selectAttributes(select: Selector, expression: string, node: Document): Attr[] {
-  return select(expression, node) as Attr[];
+export function attributesByName(
+  document: Document,
+  name: string,
+  namespace: string | null = null
+): Attr[] {
+  const attributes: Attr[] = [];
+  for (const element of Array.from(document.getElementsByTagName('*'))) {
+    const attribute = element.getAttributeNodeNS(namespace, name);
+    if (attribute) attributes.push(attribute);
+  }
+  return attributes;
 }
 
 /** Internal namespace map that xmldom keeps on every element. */

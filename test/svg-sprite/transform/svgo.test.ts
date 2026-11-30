@@ -2,10 +2,11 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { SvgShape } from '../../../src/shape.ts';
 import type { Logger, SpriterContext } from '../../../src/types.ts';
 import { DEFAULT_PLUGINS, svgoTransform } from '../../../src/transform/svgo.ts';
-import { optimize } from 'svgo';
+import { optimizeInWorker } from '../../../src/transform/svgo-pool.ts';
 
-vi.mock('svgo', () => ({
-  optimize: vi.fn<(svg: string, config: object) => { data: string }>()
+vi.mock('../../../src/transform/svgo-pool.ts', () => ({
+  isSerializable: () => true,
+  optimizeInWorker: vi.fn<(svg: string, config: object) => Promise<string>>()
 }));
 
 interface SpyLogger extends Logger {
@@ -60,7 +61,7 @@ function createShape(initialSvg: string): { shape: SvgShape; read: () => string 
 }
 
 describe('svgoTransform()', () => {
-  const optimizeMock = vi.mocked(optimize);
+  const optimizeMock = vi.mocked(optimizeInWorker);
 
   beforeEach(() => {
     optimizeMock.mockReset();
@@ -79,7 +80,7 @@ describe('svgoTransform()', () => {
   });
 
   it('optimizes a shape with the default plugin list plus XML and doctype removals', async () => {
-    optimizeMock.mockReturnValue({ data: '<svg/>' });
+    optimizeMock.mockResolvedValue('<svg/>');
 
     const spriter = createSpriter(false, false);
     const { shape, read } = createShape('<svg><!-- comment --></svg>');
@@ -108,7 +109,7 @@ describe('svgoTransform()', () => {
   it('prefers explicitly configured plugins when they are supplied', async () => {
     const plugins = [{ name: 'prefixIds' }] as const;
 
-    optimizeMock.mockReturnValue({ data: '<svg/>' });
+    optimizeMock.mockResolvedValue('<svg/>');
 
     const spriter = createSpriter(true, true);
     const { shape } = createShape('<svg></svg>');
@@ -124,9 +125,7 @@ describe('svgoTransform()', () => {
   it('logs and rethrows optimizer failures', async () => {
     const error = new Error('svgo failed');
 
-    optimizeMock.mockImplementation(() => {
-      throw error;
-    });
+    optimizeMock.mockRejectedValue(error);
 
     const spriter = createSpriter(true, true);
     const { shape } = createShape('<svg></svg>');

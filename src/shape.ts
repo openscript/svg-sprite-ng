@@ -2,9 +2,8 @@ import path from 'node:path';
 import { format } from 'node:util';
 import type { Document, Element } from '@xmldom/xmldom';
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
-import cssom from 'cssom';
-import type { CssRule } from 'cssom';
 import { createParser, traverse } from 'css-selector-parser';
+import { parse as parseCss, walk as walkCss } from 'css-tree';
 import { ArgumentError } from './errors/argument-error.ts';
 import { NotPermittedError } from './errors/not-permitted-error.ts';
 import type { SpriteFile } from './file.ts';
@@ -22,10 +21,9 @@ import {
   DEFAULT_SVG_NAMESPACE,
   ELEMENT_NODE,
   XLINK_NAMESPACE,
-  createSvgSelector,
-  getNamespaceMap,
-  selectAttributes,
-  selectElements
+  attributesByName,
+  elementsWithAttribute,
+  getNamespaceMap
 } from './utils/xml.ts';
 
 const DEFAULT_XML_DECLARATION = '<?xml version="1.0" encoding="utf-8"?>';
@@ -515,7 +513,6 @@ export class SvgShape {
       throw new NotPermittedError('Shape namespace cannot be set before complementing');
     }
 
-    const select = createSvgSelector();
     const root = this.#root();
     let substIds: Substitutions | null = null;
     let substClassnames: Substitutions | null = null;
@@ -526,7 +523,7 @@ export class SvgShape {
       const ids: Substitutions = {};
       substIds = ids;
 
-      for (const elem of selectElements(select, '//*[@id]', this.dom)) {
+      for (const elem of elementsWithAttribute(this.dom, 'id')) {
         const id = elem.getAttribute('id') ?? '';
         const substId = namespaceIDPrefix + ns + id;
         ids[`#${id}`] = substId;
@@ -534,23 +531,24 @@ export class SvgShape {
       }
 
       // Substitute ID references in xlink:href and href attributes
-      for (const [attribute, expression] of [
-        ['xlink:href', '//@xlink:href'],
-        ['href', '//@href']
-      ] as const) {
-        for (const reference of selectAttributes(select, expression, this.dom)) {
+      for (const namespace of [XLINK_NAMESPACE, null] as const) {
+        for (const reference of attributesByName(this.dom, 'href', namespace)) {
           const value = reference.nodeValue ?? '';
           const substitution = ids[value];
 
           if (!value.startsWith('data:') && substitution !== undefined) {
-            reference.ownerElement?.setAttribute(attribute, `#${substitution}`);
+            if (namespace) {
+              reference.ownerElement?.setAttributeNS(namespace, reference.name, `#${substitution}`);
+            } else {
+              reference.ownerElement?.setAttribute('href', `#${substitution}`);
+            }
           }
         }
       }
 
       // Substitute ID references in referencing attributes
       for (const refProperty of SVG_REFERENCE_PROPERTIES) {
-        for (const ref of selectAttributes(select, `//@${refProperty}`, this.dom)) {
+        for (const ref of attributesByName(this.dom, refProperty)) {
           ref.ownerElement?.setAttribute(
             ref.localName ?? refProperty,
             this.#replaceIdAndClassnameReferences(
@@ -581,7 +579,7 @@ export class SvgShape {
       const classes: Substitutions = {};
       substClassnames = classes;
 
-      for (const elem of selectElements(select, '//*[@class]', this.dom)) {
+      for (const elem of elementsWithAttribute(this.dom, 'class')) {
         const classnames: string[] = [];
         const trimmedClassnames = (elem.getAttribute('class') ?? '')
           .split(' ')
@@ -598,7 +596,7 @@ export class SvgShape {
     }
 
     // Substitute ID references in <style> elements
-    const styles = selectElements(select, '//svg:style', this.dom);
+    const styles = Array.from(this.dom.getElementsByTagNameNS(DEFAULT_SVG_NAMESPACE, 'style'));
     if (styles.length > 0) {
       // Loaded on demand because csso increases the load time significantly
       const csso = await import('csso');
@@ -645,57 +643,29 @@ export class SvgShape {
     }
 
     return selectors
-      ? this.#replaceIdAndClassnameReferencesInCssSelectors(
-          result,
-          cssom.parse(result).cssRules,
-          substIds,
-          substClassnames
-        )
+      ? this.#replaceIdAndClassnameReferencesInCssSelectors(result, substIds, substClassnames)
       : result;
   }
 
   /** Recursively replace ID and class references in CSS selectors */
   #replaceIdAndClassnameReferencesInCssSelectors(
     str: string,
-    rules: readonly CssRule[],
     substIds: Substitutions | null,
     substClassnames: Substitutions | null
   ): string {
-    let css = '';
-
-    for (const rule of rules) {
-      if (rule.constructor.name === 'CSSFontFaceRule') {
-        // Preserving @font-face rule
-        css += `@font-face${str.slice(rule.__starts + 1, rule.__ends)}`;
-        continue;
+    const selectors: { start: number; end: number }[] = [];
+    walkCss(parseCss(str, { positions: true }), function (node) {
+      if (
+        node.type === 'Rule' &&
+        node.prelude?.loc &&
+        !this.atrule?.name.toLowerCase().endsWith('keyframes')
+      ) {
+        selectors.push({ start: node.prelude.loc.start.offset, end: node.prelude.loc.end.offset });
       }
+    });
 
-      let selText = rule.selectorText;
-
-      // @-rule
-      if (selText === undefined) {
-        // If there's a key text: Copy the CSS rule
-        if (rule.keyText) {
-          css += str.slice(rule.__starts, rule.__starts + rule.__ends);
-
-          // Else: Recursively process rule content
-        } else if (Array.isArray(rule.cssRules) && rule.cssRules.length > 0) {
-          css +=
-            str.slice(rule.__starts, rule.cssRules[0]?.__starts) +
-            this.#replaceIdAndClassnameReferencesInCssSelectors(
-              str,
-              rule.cssRules,
-              substIds,
-              substClassnames
-            ) +
-            str.slice(rule.cssRules.at(-1)?.__ends, rule.__ends);
-        }
-
-        continue;
-      }
-
-      // Regular selector
-      const origSelText = selText;
+    for (const { start, end } of selectors.toReversed()) {
+      let selText = str.slice(start, end);
       const sel = parseCssSelector(selText);
       const ids: string[] = [];
       const classnames = new Set<string>();
@@ -726,11 +696,10 @@ export class SvgShape {
           .join(`.${substClassnames?.[`.${classname}`] ?? classname}`);
       }
 
-      // Rebuild the selector
-      css += selText + str.slice(rule.__starts + origSelText.length, rule.__ends);
+      str = str.slice(0, start) + selText + str.slice(end);
     }
 
-    return css;
+    return str;
   }
 
   /** Distribute the shape to several copies (if configured) */

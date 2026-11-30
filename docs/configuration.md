@@ -191,6 +191,8 @@ To call a pre-defined transformation with custom configuration options, use its 
 
 The built-in default SVGO configuration explicitly pins the plugin list that `svg-sprite` 3.x used by default, even though SVGO 4 changed `preset-default`. This keeps the out-of-the-box optimization behavior close to 3.x. If you provide your own `plugins` list (for example by using `preset-default` directly), you get **SVGO 4 semantics** instead: plugins such as `removeViewBox` and `removeTitle` are no longer part of `preset-default`, overrides for plugins that are not in the preset are treated as errors, and some serialized path / transform output may differ slightly.
 
+SVGO runs in a shared, CPU-aware worker pool (up to four workers). Configurations containing functions or other values that cannot safely be transferred, such as custom plugins, run on the main thread instead.
+
 ###### Custom shape transformation (`Function` values)
 
 To use a custom function for transforming a shape's SVG, pass a function with the following signature:

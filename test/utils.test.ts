@@ -8,11 +8,10 @@ import { isFunction, isObject, isPlainObject, isString, trimStart } from '../src
 import {
   DEFAULT_SVG_NAMESPACE,
   XLINK_NAMESPACE,
-  createSvgSelector,
+  attributesByName,
+  elementsWithAttribute,
   getNamespaceMap,
-  renameElement,
-  selectAttributes,
-  selectElements
+  renameElement
 } from '../src/utils/xml.ts';
 
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -172,17 +171,14 @@ describe('utility modules', () => {
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><g id="shape"><use xlink:href="#shape"/></g></svg>',
         'text/xml'
       );
-      const select = createSvgSelector();
-      const [group] = selectElements(select, '//svg:g', document);
-      const [use] = selectElements(select, '//svg:use', document);
-      const [href] = selectAttributes(select, '//svg:use/@xlink:href', document);
+      const [group] = elementsWithAttribute(document, 'id');
+      const [href] = attributesByName(document, 'href', XLINK_NAMESPACE);
 
-      if (!group || !use || !href) {
+      if (!group || !href) {
         throw new Error('Expected SVG nodes to be selected');
       }
 
       expect(group.tagName).toBe('g');
-      expect(use.tagName).toBe('use');
       expect(href.value).toBe('#shape');
       if (!document.documentElement) {
         throw new Error('Expected an SVG document element');

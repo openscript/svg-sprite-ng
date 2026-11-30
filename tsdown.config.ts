@@ -3,7 +3,7 @@ import type { UserConfig } from 'tsdown';
 
 const config: UserConfig[] = defineConfig([
   {
-    entry: { index: 'src/index.ts' },
+    entry: { index: 'src/index.ts', 'svgo-worker': 'src/transform/svgo-worker.ts' },
     format: 'esm',
     fixedExtension: false,
     platform: 'node',

@@ -2,6 +2,7 @@ import type { Config, PluginConfig } from 'svgo';
 import type { SvgShape } from '../shape.ts';
 import type { SpriterContext } from '../types.ts';
 import { formatSize } from '../utils/format-size.ts';
+import { isSerializable, optimizeInWorker } from './svgo-pool.ts';
 
 /**
  * The plugins svgo 3's `preset-default` ran (in order). svgo 4 dropped `removeTitle` and `removeViewBox`
@@ -68,9 +69,11 @@ export async function svgoTransform(
   const svgLength = svg.length;
 
   try {
-    const { optimize } = await import('svgo');
-    const result = optimize(svg, { ...config, plugins });
-    shape.setSVG(result.data);
+    const options = { ...config, plugins };
+    const data = isSerializable(options)
+      ? await optimizeInWorker(svg, options)
+      : (await import('svgo')).optimize(svg, options).data;
+    shape.setSVG(data);
 
     const size = svgLength - shape.getSVG(false).length;
     const percentage = Math.round((100 * size) / svgLength);

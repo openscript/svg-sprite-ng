@@ -2,3 +2,6 @@ allowBuilds:
   '@parcel/watcher': true
   playwright-chromium: true
 minimumReleaseAge: 1440
+permissions:
+  tsdown:
+    skills: true

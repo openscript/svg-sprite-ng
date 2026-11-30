@@ -75,11 +75,11 @@ describe('SVGO worker pool', () => {
     const moduleUrl = new URL('../../../src/transform/svgo-pool.ts', import.meta.url).href;
     const script = `import { optimizeInWorker } from ${JSON.stringify(moduleUrl)};
       const result = await optimizeInWorker(${JSON.stringify(svg)}, {});
-      console.log(result.includes('<svg'));`;
+      console.log(String(result.includes('<svg')));`;
     const { stdout } = await promisify(execFile)(
       process.execPath,
       ['--input-type=module', '-e', script],
-      { timeout: 10_000 }
+      { timeout: 10_000, env: { ...process.env, FORCE_COLOR: '2' } }
     );
     expect(stdout.trim()).toBe('true');
   });

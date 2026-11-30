@@ -12,7 +12,7 @@ This file is part of the documentation of *svg-sprite* — a free low-level Node
 * [`SvgSpriter.compile([ config ])`](#svgspritercompile-config-) — Triggering sprite compilation
 * [`SvgSpriter.getShapes(dest)`](#svgspritergetshapesdest) — Accessing the intermediate SVG resources
 
-The package is **ESM-only**, requires **Node.js >= 22.12**, and ships TypeScript types such as `SpriterConfig`, `ModeMap`, `SpriteResult`, `SpriteFile`, and `Logger`.
+The package is **ESM-only**, requires **Node.js >= 24**, and ships TypeScript types such as `SpriterConfig`, `ModeMap`, `SpriteResult`, `SpriteFile`, and `Logger`.
 
 ### Usage example
 

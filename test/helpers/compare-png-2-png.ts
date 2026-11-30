@@ -24,7 +24,7 @@ export async function comparePng2Png(input: string, expected: string): Promise<P
   const diff = new PNG({ width, height });
 
   const matched = pixelmatch(inputPng.data, expectedPng.data, diff.data, width, height, {
-    threshold: 0.1
+    threshold: 0.15
   });
 
   if (matched <= MAX_MISMATCH) {

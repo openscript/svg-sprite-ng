@@ -30,7 +30,7 @@ function createShape(svg: string, config: SpriterConfig): SvgShape {
 describe('SvgShape reference rewriting', () => {
   it('rewrites ids, class names and url() references inside styles', async () => {
     const shape = createShape(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><defs><style>#marker,.cls1,.x{fill:url(#paint)}.other{fill:url(id2)}</style><linearGradient id="paint"/></defs><rect id="marker" class="cls1 x" style="fill:url(#paint)"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><defs><style>#marker,.cls1,.x,:is(#marker,.cls1){fill:url(#paint)}.other{fill:url(id2)}</style><linearGradient id="paint"/></defs><rect id="marker" class="cls1 x" style="fill:url(#paint)"/></svg>',
       {
         svg: {
           doctypeDeclaration: false,
@@ -46,7 +46,7 @@ describe('SvgShape reference rewriting', () => {
     await shape.setNamespace('ns-');
 
     expect(shape.getSVG(false)).toBe(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><defs><style>#p-ns-marker,.ns-cls1,.ns-x{fill:url(#p-ns-paint)}.other{fill:url(id2)}</style><linearGradient id="p-ns-paint"/></defs><rect id="p-ns-marker" class="ns-cls1 ns-x" style="fill:url(#p-ns-paint)"/></svg>'
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><defs><style>#p-ns-marker,.ns-cls1,.ns-x,:is(#p-ns-marker,.ns-cls1){fill:url(#p-ns-paint)}.other{fill:url(id2)}</style><linearGradient id="p-ns-paint"/></defs><rect id="p-ns-marker" class="ns-cls1 ns-x" style="fill:url(#p-ns-paint)"/></svg>'
     );
   });
 

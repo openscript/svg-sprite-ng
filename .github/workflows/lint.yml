@@ -11,7 +11,7 @@ on:
 
 env:
   FORCE_COLOR: 2
-  NODE: 24 # The Node.js version to run lint on
+  NODE: 26 # The Node.js version to run lint on
 
 permissions:
   contents: read

@@ -4,7 +4,7 @@ import type { Document, Element } from '@xmldom/xmldom';
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
 import cssom from 'cssom';
 import type { CssRule } from 'cssom';
-import { CssSelectorParser } from 'css-selector-parser';
+import { createParser, traverse } from 'css-selector-parser';
 import { ArgumentError } from './errors/argument-error.ts';
 import { NotPermittedError } from './errors/not-permitted-error.ts';
 import type { SpriteFile } from './file.ts';
@@ -44,13 +44,7 @@ const SVG_REFERENCE_PROPERTIES: readonly string[] = [
 
 type Substitutions = Record<string, string>;
 
-/** Loose shape of the parse result of `css-selector-parser`. */
-interface ParsedSelector {
-  rule?: ParsedSelector;
-  selectors?: ParsedSelector[];
-  id?: string;
-  classNames?: string[];
-}
+const parseCssSelector = createParser();
 
 /** The shape configuration of a single shape (mutable, because "icon" box sizing adds padding). */
 export interface ShapeInstanceConfig {
@@ -702,38 +696,23 @@ export class SvgShape {
 
       // Regular selector
       const origSelText = selText;
-      let sel: ParsedSelector | undefined = new CssSelectorParser().parse(selText);
+      const sel = parseCssSelector(selText);
       const ids: string[] = [];
       const classnames = new Set<string>();
 
-      const collect = (node: ParsedSelector): void => {
-        const { rule: inner } = node;
-
-        // If ID substitution should be applied: Search for an ID
-        if (inner?.id !== undefined && substIds !== null && `#${inner.id}` in substIds) {
-          ids.push(inner.id);
+      traverse(sel, (node) => {
+        if (node.type === 'Id' && substIds !== null && `#${node.name}` in substIds) {
+          ids.push(node.name);
         }
 
-        // If class name substitution should be applied: Search for class names
-        if (substClassnames !== null && Array.isArray(inner?.classNames)) {
-          for (const classname of inner.classNames) {
-            if (`.${classname}` in substClassnames) {
-              classnames.add(classname);
-            }
-          }
+        if (
+          node.type === 'ClassName' &&
+          substClassnames !== null &&
+          `.${node.name}` in substClassnames
+        ) {
+          classnames.add(node.name);
         }
-      };
-
-      // If there are multiple subselectors, substitute all of them
-      for (const selector of sel?.selectors ?? []) {
-        collect(selector);
-      }
-
-      // While there are nested rules: Substitute and recurse
-      while (typeof sel === 'object' && sel.rule) {
-        collect(sel);
-        sel = sel.rule;
-      }
+      });
 
       // Substitute IDs within the selector
       for (const id of ids.toSorted((a, b) => b.length - a.length)) {

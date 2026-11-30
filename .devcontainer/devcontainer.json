@@ -1,6 +1,6 @@
 {
   "name": "svg-sprite-ng",
-  "image": "mcr.microsoft.com/devcontainers/typescript-node:5-24-trixie",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:26-trixie",
   "postCreateCommand": "pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium",
   "customizations": {
     "vscode": {

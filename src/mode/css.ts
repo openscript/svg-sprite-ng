@@ -74,7 +74,7 @@ export class SvgSpriteCss extends SvgSpriteBase {
 
   /** Attributes to add to a shape's root element (overridden by the view mode) */
   protected refineRootAttributes(shape: SvgShape, rootAttributes: RootAttributes): RootAttributes {
-    void shape;
+     shape;
     return rootAttributes;
   }
 

@@ -49,7 +49,7 @@ For an up-to-date list of browsers supporting [SVG in general](https://caniuse.c
 
 ## Installation
 
-*svg-sprite* 4.x is **ESM-only**, requires **Node.js >= 22.12**, and ships TypeScript types. Use the named export `SvgSpriter` when importing it from code.
+*svg-sprite* 4.x is **ESM-only**, requires **Node.js >= 24**, and ships TypeScript types. Use the named export `SvgSpriter` when importing it from code.
 
 To install *svg-sprite* locally, run:
 

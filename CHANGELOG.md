@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [4.1.0](https://github.com/openscript/svg-sprite-ng/compare/v4.0.0...v4.1.0) (2026-11-30)
+
+### Features
+
+* use workers for svgo transforms ([c780a5a](https://github.com/openscript/svg-sprite-ng/commit/c780a5acc9a1b6e72892ffde3ea4881037069531))
+
+### Bug Fixes
+
+* worker lifecycle test under forced color ([#28](https://github.com/openscript/svg-sprite-ng/issues/28)) ([b771d03](https://github.com/openscript/svg-sprite-ng/commit/b771d030c2a6430ae2f9db64b4cfd219277a9187))
+
 ## [4.0.0](https://github.com/openscript/svg-sprite-ng/compare/v3.9.2...v4.0.0) (2026-09-30)
 
 
